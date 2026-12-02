@@ -29,6 +29,7 @@ Use `--table NAME` (repeatable) for some tables only. Make a copy of the file fi
 - Numbers are exact: `NUMERIC(18,2)` comes out as `1234.50`, never as a float.
 - Dates `2024-02-29`, times `13:45:00.0000`, timestamps `2024-02-29 13:45:00.0000`; booleans `true` / `false`.
 - Text BLOBs are written in full; binary values as hexadecimal.
+- Array columns become compact JSON text in CSV and SQL. The values are preserved, but `isql` cannot assign this text back to an array column; restoring arrays requires an API-based loader.
 - Text in `CHARACTER SET NONE`: add `--charset WIN1251` (or the encoding the program used) to get readable UTF-8.
 
 ## Open in Excel
@@ -41,7 +42,7 @@ Where Excel uses a decimal comma (Brazil, Russia, most of Europe), `fbrescue exp
 
 ## Other formats
 
-- `--format jsonl`: one JSON object per row, exact numbers as JSON numbers — easiest for Python, Node or `jq`.
+- `--format jsonl`: one JSON object per row, exact numbers as JSON numbers and array columns as nested JSON arrays — easiest for Python, Node or `jq`.
 - `--format sql`: INSERT statements and `schema.sql`, to load into another Firebird database with `isql`.
 
 Moving to another database: [Firebird to PostgreSQL]({{ '/firebird-to-postgresql/' | relative_url }}). File will not open, or the export reports errors: [recovering a corrupted database]({{ '/' | relative_url }}).

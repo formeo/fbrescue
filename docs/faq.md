@@ -18,8 +18,15 @@ faq:
   - q: Which Firebird versions does it support?
     a: >-
       Firebird 2.5, 3.0, 4.0 and 5.0 (ODS 11.2 to 13.1), including Firebird 4 types (INT128, DECFLOAT,
-      TIME and TIMESTAMP WITH TIME ZONE), BLOBs and multi-file databases. InterBase and
+      TIME and TIMESTAMP WITH TIME ZONE), array columns, BLOBs and multi-file databases. InterBase and
       Firebird 1.x, 2.0 and 2.1 are not supported.
+  - q: Is the JSON output stable for scripts?
+    a: >-
+      Yes. The JSON documents from `info`, `scan`, `tables`, `page`, `export --json` and `report` contain
+      the integer field `schema_version: 1`. Within a major fbrescue version, existing fields keep their
+      names and JSON types; new optional fields may be added, so consumers should ignore fields they do not know. JSONL export rows and
+      `_errors.jsonl` are data files, not versioned envelopes. See the full
+      [JSON schema reference](https://github.com/formeo/fbrescue/blob/main/docs/json.md).
   - q: Is it free?
     a: >-
       Yes. fbrescue is open source under the MIT license: no license per database, no limit on the number
