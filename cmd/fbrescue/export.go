@@ -60,6 +60,17 @@ type tableJSON struct {
 	Columns []columnJSON `json:"columns"`
 }
 
+type tablesJSON struct {
+	SchemaVersion int         `json:"schema_version"`
+	Tables        []tableJSON `json:"tables"`
+	Warnings      []string    `json:"warnings"`
+}
+
+type exportJSON struct {
+	SchemaVersion int `json:"schema_version"`
+	*export.Result
+}
+
 func runTables(a cliArgs, stdout, stderr io.Writer) int {
 	db, cat, ok := openCatalog("tables", a, stderr)
 	if !ok {
@@ -67,10 +78,7 @@ func runTables(a cliArgs, stdout, stderr io.Writer) int {
 	}
 	defer func() { _ = db.Close() }()
 	if a.json {
-		out := struct {
-			Tables   []tableJSON `json:"tables"`
-			Warnings []string    `json:"warnings"`
-		}{Tables: []tableJSON{}, Warnings: append(warnings(db), cat.Warnings...)}
+		out := tablesJSON{SchemaVersion: jsonSchemaVersion, Tables: []tableJSON{}, Warnings: append(warnings(db), cat.Warnings...)}
 		for _, t := range cat.Tables {
 			tj := tableJSON{ID: t.ID, Name: t.Name, Formats: len(t.Formats), Columns: []columnJSON{}}
 			for _, c := range t.Columns {
@@ -142,7 +150,7 @@ func runExport(a cliArgs, stdout, stderr io.Writer) int {
 		status = 2
 	}
 	if a.json {
-		writeJSON(stdout, res)
+		writeJSON(stdout, exportJSON{SchemaVersion: jsonSchemaVersion, Result: res})
 		return status
 	}
 	_, _ = fmt.Fprintf(stdout, "Wrote %s: schema.sql and %d %s files\n", a.out, len(res.Tables), a.format)

@@ -16,7 +16,8 @@ import (
 const maxProblemsShown = 20
 
 type scanJSON struct {
-	Warnings []string `json:"warnings"`
+	SchemaVersion int      `json:"schema_version"`
+	Warnings      []string `json:"warnings"`
 	*scan.Report
 }
 
@@ -35,7 +36,7 @@ func runScan(path string, asJSON bool, stdout, stderr io.Writer) int {
 		status = 2
 	}
 	if asJSON {
-		writeJSON(stdout, scanJSON{warns, r})
+		writeJSON(stdout, scanJSON{SchemaVersion: jsonSchemaVersion, Warnings: warns, Report: r})
 		return status
 	}
 

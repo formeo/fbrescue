@@ -11,11 +11,12 @@ import (
 )
 
 type infoJSON struct {
-	Files    []fileJSON  `json:"files"`
-	PageSize int         `json:"page_size"`
-	Pages    uint32      `json:"pages"`
-	Header   *headerJSON `json:"header"` // null if the header page is damaged
-	Warnings []string    `json:"warnings"`
+	SchemaVersion int         `json:"schema_version"`
+	Files         []fileJSON  `json:"files"`
+	PageSize      int         `json:"page_size"`
+	Pages         uint32      `json:"pages"`
+	Header        *headerJSON `json:"header"` // null if the header page is damaged
+	Warnings      []string    `json:"warnings"`
 }
 
 type fileJSON struct {
@@ -47,7 +48,7 @@ func runInfo(path string, asJSON bool, stdout, stderr io.Writer) int {
 	}
 	defer func() { _ = db.Close() }()
 
-	out := infoJSON{PageSize: db.PageSize, Pages: db.Pages, Warnings: warnings(db)}
+	out := infoJSON{SchemaVersion: jsonSchemaVersion, PageSize: db.PageSize, Pages: db.Pages, Warnings: warnings(db)}
 	for _, p := range db.Files {
 		out.Files = append(out.Files, fileJSON{p.Path, p.FirstPage, p.Pages})
 	}
