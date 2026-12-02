@@ -29,6 +29,7 @@ Use `--table NOME` (pode repetir) para exportar só algumas tabelas. Se um servi
 - Números são exatos: `NUMERIC(18,2)` sai como `1234.50` (ponto decimal), nunca como ponto flutuante.
 - Datas `2024-02-29`, horas `13:45:00.0000`, timestamps `2024-02-29 13:45:00.0000`; booleanos `true` / `false`.
 - BLOBs de texto são gravados por inteiro; valores binários em hexadecimal.
+- Colunas de arrays viram texto JSON compacto em CSV e SQL. Os valores são preservados, mas o `isql` não pode atribuir esse texto de volta a uma coluna de array; restaurar arrays exige um carregador baseado em API.
 - Texto em `CHARACTER SET NONE`: acrescente `--charset WIN1252` (ou a codificação que o programa usava, como `ISO8859_1`) para obter UTF-8 legível.
 
 ## Abrir no Excel
@@ -41,7 +42,7 @@ Onde o Excel usa vírgula decimal (Brasil, Rússia, boa parte da Europa), `fbres
 
 ## Outros formatos
 
-- `--format jsonl`: um objeto JSON por linha, números exatos como números JSON — o mais fácil para Python, Node ou `jq`.
+- `--format jsonl`: um objeto JSON por linha, números exatos como números JSON e colunas de arrays como arrays JSON aninhados — o mais fácil para Python, Node ou `jq`.
 - `--format sql`: comandos INSERT e `schema.sql`, para carregar em outro banco Firebird com o `isql`.
 
 Mudando para outro banco: [Firebird para PostgreSQL]({{ '/pt/firebird-to-postgresql/' | relative_url }}). O arquivo não abre, ou a exportação informa erros: [recuperar um banco corrompido]({{ '/pt/' | relative_url }}).
