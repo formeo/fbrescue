@@ -23,14 +23,15 @@ import (
 // column names become T<relation id> and C<n>, file names "db", and
 // numbers in error messages N; values never appear.
 type report struct {
-	Tool     string        `json:"tool"`
-	File     reportFile    `json:"file"`
-	Header   *reportHeader `json:"header"` // null if the header page is damaged
-	Warnings []string      `json:"warnings"`
-	Scan     *scan.Report  `json:"scan"`
-	Catalog  reportCatalog `json:"catalog"`
-	Export   *reportExport `json:"export,omitempty"`
-	Tables   []reportTable `json:"tables"`
+	SchemaVersion int           `json:"schema_version"`
+	Tool          string        `json:"tool"`
+	File          reportFile    `json:"file"`
+	Header        *reportHeader `json:"header"` // null if the header page is damaged
+	Warnings      []string      `json:"warnings"`
+	Scan          *scan.Report  `json:"scan"`
+	Catalog       reportCatalog `json:"catalog"`
+	Export        *reportExport `json:"export,omitempty"`
+	Tables        []reportTable `json:"tables"`
 }
 
 type reportFile struct {
@@ -81,7 +82,7 @@ func runReport(a cliArgs, stdout, stderr io.Writer) int {
 	}
 	defer func() { _ = db.Close() }()
 
-	r := report{Tool: "fbrescue " + version, Tables: []reportTable{}, Catalog: reportCatalog{Warnings: []string{}}}
+	r := report{SchemaVersion: jsonSchemaVersion, Tool: "fbrescue " + version, Tables: []reportTable{}, Catalog: reportCatalog{Warnings: []string{}}}
 	r.File = reportFile{Files: len(db.Files), PageSize: db.PageSize, Pages: db.Pages}
 	names := []string{}
 	for _, p := range db.Files {
