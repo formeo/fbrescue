@@ -9,7 +9,7 @@ Open-source Firebird recovery tool: read-only data recovery for Firebird 2.5–5
 
 `fbrescue` reads `.fdb` / `.gdb` files directly, without the Firebird engine, and gets data out of databases that `gbak` cannot back up. **It never modifies the source file.**
 
-> **Status: v0.6.** `info` and `scan` analyze a database; `tables` and `export` get the schema and the data out without the engine — from intact databases, and from damaged ones as far as the pages allow ([recovery rate](#recovery-rate)); `page` shows a single page; `report` makes a diagnostic report without data. On a damaged database, work on a copy and try `gfix` and `gbak` first: they are the engine's own tools.
+> **Status: v0.7.** `info` and `scan` analyze a database; `tables` and `export` get the schema and the data out without the engine — from intact databases, and from damaged ones as far as the pages allow ([recovery rate](#recovery-rate)); `page` shows a single page; `report` makes a diagnostic report without data. On a damaged database, work on a copy and try `gfix` and `gbak` first: they are the engine's own tools.
 
 ## When to use it
 
@@ -30,7 +30,7 @@ Download the archive for your system from [Releases](https://github.com/formeo/f
 
 ```
 sha256sum -c SHA256SUMS --ignore-missing
-gh attestation verify fbrescue_v0.6.0_windows_amd64.zip -R formeo/fbrescue
+gh attestation verify fbrescue_v0.7.0_windows_amd64.zip -R formeo/fbrescue
 ```
 
 With Go 1.24 or later: `go install github.com/formeo/fbrescue/cmd/fbrescue@latest`.
@@ -124,7 +124,8 @@ Rows on a page that is zeroed or cut off are gone; the rest is recovered. The te
 | v0.4 | damaged databases: page structure rebuilt from the pages, published recovery rate, `--ddl`, `report`, `--versions all` |
 | v0.5 | `export --excel`; site in English, Russian and Portuguese |
 | v0.6 | CYRL and NEXT; 48-bit transaction numbers on Firebird 4+; parser fuzzing |
-| v1.0 | load into a new database, stable JSON reports, package managers |
+| v0.7 | array columns; stable, versioned JSON output |
+| v1.0 | load into a new database, package managers |
 
 ## How correctness is checked
 

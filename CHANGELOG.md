@@ -3,7 +3,7 @@
 Each version's section is also its release notes on GitHub
 (`tools/release/notes.sh`).
 
-## Unreleased
+## v0.7.0 — 2026-12-02
 
 Array columns and a stable, versioned JSON contract.
 
