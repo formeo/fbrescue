@@ -1,13 +1,19 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"io"
+	"os"
+	"slices"
 	"strings"
 
 	"github.com/formeo/fbrescue/internal/fdb"
+	"github.com/formeo/fbrescue/internal/meta"
 	"github.com/formeo/fbrescue/internal/scan"
 )
+
+const maxProblemsShown = 20
 
 type scanJSON struct {
 	SchemaVersion int      `json:"schema_version"`
@@ -22,69 +28,95 @@ func runScan(path string, asJSON bool, stdout, stderr io.Writer) int {
 		return 1
 	}
 	defer func() { _ = db.Close() }()
+
+	r := scan.Run(db, progressReporter(stderr))
 	warns := warnings(db)
-	var progress io.Writer
-	if !asJSON {
-		progress = stderr
+	status := 0
+	if len(r.Problems) > 0 || len(db.Warnings) > 0 {
+		status = 2
 	}
-	r := scan.Run(db, progress)
 	if asJSON {
 		writeJSON(stdout, scanJSON{SchemaVersion: jsonSchemaVersion, Warnings: warns, Report: r})
-	} else {
-		printScan(stdout, r, warns)
+		return status
 	}
-	if len(r.Problems) > 0 {
-		return 2
-	}
-	return 0
-}
 
-func printScan(w io.Writer, r *scan.Report, warns []string) {
-	_, _ = fmt.Fprintf(w, "Pages         %d total · %d in use · %d free\n", r.Pages, r.Used, r.Free)
-	_, _ = fmt.Fprintf(w, "              %s\n", joinCounts(r.PageTypes, pageTypeOrder))
-	if t := r.Transactions; t != nil {
-		_, _ = fmt.Fprintf(w, "Transactions  1-%d: committed %d · active %d · dead %d · limbo %d\n",
-			t.Next, t.Committed, t.Active, t.Dead, t.Limbo)
+	_, _ = fmt.Fprintf(stdout, "Pages         %d total · %d in use · %d free\n", r.Pages, r.UsedPages, r.FreePages)
+	types := make([]string, 0, len(r.PageTypes))
+	for name := range r.PageTypes {
+		types = append(types, name)
 	}
-	if len(r.Relations) > 0 {
-		_, _ = fmt.Fprintf(w, "\n%-24s %13s %10s %10s %9s %9s\n", "Table", "Pointer pages", "Data pages", "Records", "Deleted", "Versions")
-		for _, rel := range r.Relations {
-			_, _ = fmt.Fprintf(w, "%-24s %13d %10d %10d %9d %9d\n",
-				fmt.Sprintf("T%d", rel.ID), rel.PointerPages, rel.DataPages, rel.Records, rel.Deleted, rel.Versions)
+	slices.SortFunc(types, func(a, b string) int {
+		return cmp.Or(cmp.Compare(r.PageTypes[b], r.PageTypes[a]), cmp.Compare(a, b))
+	})
+	parts := make([]string, len(types))
+	for i, name := range types {
+		parts[i] = fmt.Sprintf("%s %d", name, r.PageTypes[name])
+	}
+	_, _ = fmt.Fprintf(stdout, "              %s\n", strings.Join(parts, " · "))
+	if tx := r.Transactions; tx != nil {
+		_, _ = fmt.Fprintf(stdout, "Transactions  1-%d: committed %d · active %d · dead %d · limbo %d\n",
+			tx.Next, tx.Committed, tx.Active, tx.Dead, tx.Limbo)
+	} else {
+		_, _ = fmt.Fprintln(stdout, "Transactions  unknown (header page or transaction inventory damaged)")
+	}
+
+	// Names come from the system tables; on a database too damaged for
+	// that, the relation ids are shown instead.
+	names := map[uint16]string{}
+	if cat, err := meta.Load(db); err == nil {
+		for _, t := range cat.Tables {
+			names[t.ID] = t.Name
 		}
 	}
-	for _, warn := range warns {
-		_, _ = fmt.Fprintf(w, "⚠ %s\n", warn)
+	var system, systemRecords int
+	_, _ = fmt.Fprintf(stdout, "\n%-24s %13s %10s %10s %9s %9s\n", "Table", "Pointer pages", "Data pages", "Records", "Deleted", "Versions")
+	for _, rel := range r.Relations {
+		if rel.ID < 128 { // system tables
+			system++
+			systemRecords += rel.Records
+			continue
+		}
+		name := names[rel.ID]
+		if name == "" {
+			name = fmt.Sprintf("#%d", rel.ID)
+		}
+		_, _ = fmt.Fprintf(stdout, "%-24s %13d %10d %10d %9d %9d\n", name, rel.PointerPages, rel.DataPages, rel.Records, rel.Deleted, rel.Versions)
+	}
+	_, _ = fmt.Fprintf(stdout, "(%d system tables, %d records)\n\n", system, systemRecords)
+
+	for _, w := range warns {
+		_, _ = fmt.Fprintf(stdout, "⚠ %s\n", w)
 	}
 	if len(r.Problems) == 0 {
-		_, _ = fmt.Fprintln(w, "\nNo problems found.")
-		return
+		_, _ = fmt.Fprintln(stdout, "No problems found.")
+		return status
 	}
-	_, _ = fmt.Fprintf(w, "\n%d problems found:\n", len(r.Problems))
-	for _, p := range r.Problems {
-		loc := ""
-		if p.Page != 0 {
-			loc = fmt.Sprintf("page %d: ", p.Page)
+	_, _ = fmt.Fprintf(stdout, "%d problems:\n", len(r.Problems))
+	for i, p := range r.Problems {
+		if i == maxProblemsShown {
+			_, _ = fmt.Fprintf(stdout, "… and %d more (all of them with --json)\n", len(r.Problems)-i)
+			break
 		}
-		_, _ = fmt.Fprintf(w, "  %s%s\n", loc, p.Message)
+		_, _ = fmt.Fprintf(stdout, "  page %-9d %-18s %s\n", p.Page, p.Kind, p.Message)
 	}
+	return status
 }
 
-var pageTypeOrder = []string{"data", "index", "index root", "pointer", "blob", "generator", "header", "page inventory", "transaction inventory", "type 10", "invalid type"}
-
-func joinCounts(m map[string]int, order []string) string {
-	var out []string
-	seen := map[string]bool{}
-	for _, k := range order {
-		if m[k] > 0 {
-			out = append(out, fmt.Sprintf("%s %d", k, m[k]))
-			seen[k] = true
-		}
+// progressReporter prints a percentage to the terminal; nothing when stderr
+// is redirected.
+func progressReporter(w io.Writer) func(done, total uint32) {
+	f, ok := w.(*os.File)
+	if !ok {
+		return nil
 	}
-	for k, v := range m {
-		if v > 0 && !seen[k] {
-			out = append(out, fmt.Sprintf("%s %d", k, v))
-		}
+	if st, err := f.Stat(); err != nil || st.Mode()&os.ModeCharDevice == 0 {
+		return nil
 	}
-	return strings.Join(out, " · ")
+	return func(done, total uint32) {
+		if done == total {
+			_, _ = fmt.Fprint(w, "\r              \r")
+			return
+		}
+		_, _ = fmt.Fprintf(w, "\rscanning %3d%%", uint64(done)*100/uint64(max(total, 1)))
+	}
 }
