@@ -17,6 +17,7 @@ kramdown:
   input: GFM
 exclude:
   - format.md # developer notes, read on GitHub
+  - json.md # CLI schema reference, read on GitHub
 defaults:
   - scope:
       path: ""

@@ -3,6 +3,22 @@
 Each version's section is also its release notes on GitHub
 (`tools/release/notes.sh`).
 
+## Unreleased
+
+Array columns and a stable, versioned JSON contract.
+
+- **Array columns.** Direct and domain arrays, custom lower bounds and
+  multiple dimensions are exported as nested values in JSON Lines and compact
+  JSON text in CSV and SQL. Partial arrays are zero-filled as the engine reads
+  them, and damaged arrays are reported without dropping the rest of the row
+  ([#24](https://github.com/formeo/fbrescue/issues/24)).
+- **Stable JSON output.** `info --json`, `scan --json`, `tables --json`,
+  `page --json`, `export --json` and `report` now carry `schema_version: 1`.
+  Existing field names, meanings and types stay compatible within a major
+  version. `docs/json.md` documents every field and the `report` anonymization
+  contract; tests pin the field sets
+  ([#20](https://github.com/formeo/fbrescue/issues/20)).
+
 ## v0.6.0 — 2026-11-13
 
 Firebird 4+ records with 48-bit transaction numbers, and the CYRL and NEXT
