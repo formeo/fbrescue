@@ -15,15 +15,16 @@ import (
 )
 
 type pageJSON struct {
-	Page       uint32         `json:"page"`
-	Type       int            `json:"type"`
-	TypeName   string         `json:"type_name"`
-	Flags      int            `json:"flags"`
-	PageNumber *uint32        `json:"stored_page_number,omitempty"` // ODS 12+
-	Fields     map[string]any `json:"fields,omitempty"`
-	Records    []recordJSON   `json:"records,omitempty"`
-	Pages      []uint32       `json:"pages,omitempty"` // pointer page slots
-	Problems   []string       `json:"problems"`
+	SchemaVersion int            `json:"schema_version"`
+	Page          uint32         `json:"page"`
+	Type          int            `json:"type"`
+	TypeName      string         `json:"type_name"`
+	Flags         int            `json:"flags"`
+	PageNumber    *uint32        `json:"stored_page_number,omitempty"` // ODS 12+
+	Fields        map[string]any `json:"fields,omitempty"`
+	Records       []recordJSON   `json:"records,omitempty"`
+	Pages         []uint32       `json:"pages,omitempty"` // pointer page slots
+	Problems      []string       `json:"problems"`
 }
 
 type recordJSON struct {
@@ -78,7 +79,7 @@ func runPage(a cliArgs, stdout, stderr io.Writer) int {
 	// the system tables cannot be read.
 	cat, catErr := meta.Load(db)
 
-	p := pageJSON{Page: uint32(n), Type: int(buf[0]), TypeName: pageTypes[buf[0]], Flags: int(buf[1]), Fields: map[string]any{}, Problems: []string{}}
+	p := pageJSON{SchemaVersion: jsonSchemaVersion, Page: uint32(n), Type: int(buf[0]), TypeName: pageTypes[buf[0]], Flags: int(buf[1]), Fields: map[string]any{}, Problems: []string{}}
 	if p.TypeName == "" {
 		p.TypeName = fmt.Sprintf("invalid type %d", buf[0])
 	}
