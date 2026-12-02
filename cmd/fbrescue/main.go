@@ -15,6 +15,10 @@ import (
 // go install of a tagged version gets it from the module version.
 var version = "dev"
 
+// jsonSchemaVersion changes only when a JSON document makes a breaking
+// change. See docs/json.md for the compatibility promise and field lists.
+const jsonSchemaVersion = 1
+
 func init() {
 	if bi, ok := debug.ReadBuildInfo(); ok && version == "dev" && strings.HasPrefix(bi.Main.Version, "v") {
 		version = bi.Main.Version
