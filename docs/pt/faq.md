@@ -14,7 +14,7 @@ faq:
       Não. Ele abre o arquivo só para leitura e nunca grava nele; um teste no CI roda todos os comandos em
       cópias somente leitura de bancos reais e confere que nada mudou. O fbrescue extrai os dados para
       arquivos que você carrega num banco novo; ele não conserta o original. Mesmo assim, trabalhe numa
-      cópia: outras ferramentas que você testar podem gravar nele.
+      cópia: outras ferramentas que você testar podem gravar nela.
   - q: Quais versões do Firebird ele suporta?
     a: >-
       Firebird 2.5, 3.0, 4.0 e 5.0 (ODS 11.2 a 13.1), incluindo os tipos do Firebird 4 (INT128, DECFLOAT,
