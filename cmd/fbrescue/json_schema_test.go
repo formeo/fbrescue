@@ -11,6 +11,7 @@ import (
 
 	"github.com/formeo/fbrescue/internal/corpus"
 	"github.com/formeo/fbrescue/internal/export"
+	loadpkg "github.com/formeo/fbrescue/internal/load"
 	"github.com/formeo/fbrescue/internal/scan"
 )
 
@@ -38,6 +39,10 @@ func TestJSONSchemaFields(t *testing.T) {
 		{"export", reflect.TypeOf(exportJSON{}), `schema_version tables warnings notes errors`},
 		{"export result", reflect.TypeOf(export.Result{}), `tables warnings notes errors`},
 		{"export table", reflect.TypeOf(export.TableResult{}), `name file rows skipped warned omitted_columns deleted deleted_file versions versions_file`},
+		{"load", reflect.TypeOf(loadJSON{}), `schema_version committed tables warnings notes errors diagnostics`},
+		{"load result", reflect.TypeOf(loadpkg.Result{}), `committed tables warnings notes errors diagnostics`},
+		{"load table", reflect.TypeOf(loadpkg.TableResult{}), `name rows skipped omitted_columns`},
+		{"load diagnostic", reflect.TypeOf(export.ErrorLine{}), `table page line column reason`},
 		{"page", reflect.TypeOf(pageJSON{}), `schema_version page type type_name flags stored_page_number fields records pages problems`},
 		{"page record", reflect.TypeOf(recordJSON{}), `line offset length transaction transaction_state flags back_version format values values_error`},
 		{"report", reflect.TypeOf(report{}), `schema_version tool file header warnings scan catalog export tables`},
