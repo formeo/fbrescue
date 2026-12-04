@@ -1,12 +1,12 @@
 ---
-title: Перенос данных из Firebird в PostgreSQL
-description: "Перенос таблиц Firebird в PostgreSQL: выгрузка .fdb в CSV без сервера, соответствие типов, загрузка через \\copy. Также MySQL и SQL Server."
+title: Миграция Firebird в PostgreSQL без сервера Firebird
+description: "Миграция базы Firebird в PostgreSQL: выгрузка .fdb в CSV без сервера, соответствие типов, загрузка через \\copy, проверка числа строк."
 lang: ru
 ---
 
-# Перенос данных из Firebird в PostgreSQL
+# Миграция Firebird в PostgreSQL
 
-Эта страница — про перенос данных при миграции: как перенести все таблицы базы Firebird 2.5–5.0 в PostgreSQL. [fbrescue](https://github.com/formeo/fbrescue), бесплатная утилита с открытым кодом (лицензия MIT), читает файл `.fdb` напрямую, поэтому старый сервер запускать не нужно, а его CSV — именно то, что ждёт `COPY` в PostgreSQL.
+Эта страница — про перенос данных при миграции с Firebird на PostgreSQL: как перенести все таблицы базы Firebird 2.5–5.0 в PostgreSQL. [fbrescue](https://github.com/formeo/fbrescue), бесплатная утилита с открытым кодом (лицензия MIT), читает файл `.fdb` напрямую, поэтому старый сервер запускать не нужно, а его CSV — именно то, что ждёт `COPY` в PostgreSQL.
 
 ## 1. Выгрузка
 
@@ -47,11 +47,14 @@ done
 
 fbrescue переносит таблицы и строки. Первичные и внешние ключи, индексы, генераторы (последовательности), триггеры, процедуры и представления не выгружаются: создайте их в PostgreSQL. Каждую последовательность выставьте за максимальный ключ, например `SELECT setval('customers_id_seq', (SELECT max(id) FROM customers));`.
 
-## MySQL, SQL Server, SQLite
+## 5. Проверить результат
 
-Тот же CSV и те же шаги:
+`fbrescue export` печатает число строк каждой таблицы (`--json` выдаёт их в машиночитаемом виде). Сравните их с `SELECT count(*) FROM "CUSTOMERS";` в PostgreSQL. Код выхода 2 значит, что часть строк не выгружена: причины — в итоговой сводке и в `_errors.jsonl`.
+
+## SQL Server, MySQL, SQLite
+
+Для SQL Server есть отдельная страница — [миграция Firebird в SQL Server]({{ '/ru/firebird-to-sql-server/' | relative_url }}). Для остальных тот же CSV и те же шаги:
 - MySQL: `LOAD DATA INFILE … FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' IGNORE 1 LINES`;
-- SQL Server: `BULK INSERT … WITH (FORMAT = 'CSV', FIRSTROW = 2)`;
 - SQLite: `.import --csv`.
 
 Проверьте, как каждая СУБД читает пустые поля: не все загружают их как NULL.

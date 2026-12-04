@@ -1,12 +1,12 @@
 ---
-title: Move data from Firebird to PostgreSQL
-description: "Move Firebird tables to PostgreSQL: export the .fdb to CSV without a Firebird server, map the types, load with \\copy. MySQL and SQL Server too."
+title: Migrate Firebird to PostgreSQL without a Firebird server
+description: "Migrate a Firebird database to PostgreSQL: export the .fdb to CSV without a Firebird server, map the types, load with \\copy, check row counts."
 lang: en
 ---
 
-# Move data from Firebird to PostgreSQL
+# Migrate Firebird to PostgreSQL
 
-The data part of a migration: get every table of a Firebird 2.5–5.0 database into PostgreSQL. [fbrescue](https://github.com/formeo/fbrescue), a free, open-source (MIT) tool, reads the `.fdb` file directly, so the old server does not have to run, and its CSV is what PostgreSQL's `COPY` expects.
+The data part of a Firebird to PostgreSQL migration: get every table of a Firebird 2.5–5.0 database into PostgreSQL. [fbrescue](https://github.com/formeo/fbrescue), a free, open-source (MIT) tool, reads the `.fdb` file directly, so the old server does not have to run, and its CSV is what PostgreSQL's `COPY` expects.
 
 ## 1. Export
 
@@ -47,8 +47,12 @@ PostgreSQL's CSV format reads an empty field as NULL and `""` as an empty string
 
 fbrescue moves tables and rows. Primary and foreign keys, indexes, generators (sequences), triggers, procedures and views are not exported: create them in PostgreSQL, and set each sequence past the largest key, for example `SELECT setval('customers_id_seq', (SELECT max(id) FROM customers));`.
 
-## MySQL, SQL Server, SQLite
+## 5. Check the result
 
-Same CSV, same steps: `LOAD DATA INFILE … FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' IGNORE 1 LINES` in MySQL, `BULK INSERT … WITH (FORMAT = 'CSV', FIRSTROW = 2)` in SQL Server, `.import --csv` in SQLite. Check how each one reads empty fields: not all of them load them as NULL.
+`fbrescue export` prints the number of rows of every table (`--json` gives them in machine-readable form). Compare them with `SELECT count(*) FROM "CUSTOMERS";` in PostgreSQL. Exit status 2 means some rows were left out: the reasons are in the summary and in `_errors.jsonl`.
+
+## SQL Server, MySQL, SQLite
+
+SQL Server has its own page: [Migrate Firebird to SQL Server]({{ '/firebird-to-sql-server/' | relative_url }}). For the others, same CSV, same steps: `LOAD DATA INFILE … FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' IGNORE 1 LINES` in MySQL, `.import --csv` in SQLite. Check how each one reads empty fields: not all of them load them as NULL.
 
 More about the CSV files: [Export a Firebird database to CSV]({{ '/firebird-to-csv/' | relative_url }}).

@@ -1,14 +1,16 @@
 ---
-title: Open a Firebird .fdb file without Firebird installed
-description: "See the tables of a Firebird .fdb or .gdb file and export its data without a Firebird server installed, with fbrescue, a free tool."
+title: Open and view a .fdb file without Firebird installed
+description: "View the tables of a Firebird .fdb or .gdb file and export its data without a Firebird server: fbrescue, a free command-line FDB viewer."
 lang: en
 ---
 
-# Open a Firebird `.fdb` file without Firebird installed
+# Open and view a `.fdb` file without Firebird installed
 
 You have a database file from an old program — `.fdb`, sometimes `.gdb` — and no Firebird server, no password, maybe not even the program any more. You need to see what is in it, or get the data into something you use today.
 
 [fbrescue](https://github.com/formeo/fbrescue), a free, open-source (MIT) tool, reads the file directly. Nothing to install: download the single binary for Windows, Linux or macOS from [Releases](https://github.com/formeo/fbrescue/releases/latest). No server, no user name, no password, and it never writes to the file.
+
+Looking for an FDB file viewer? fbrescue works in the command line, not in a window with a grid: it lists the tables and columns and writes the rows to CSV, which you then open in Excel or LibreOffice.
 
 ## See what is in the file
 
@@ -29,7 +31,7 @@ fbrescue export old.fdb --out data --format jsonl         # JSON Lines, for scri
 
 Every format comes with `schema.sql`, the table definitions. Text is written as UTF-8. Databases of Russian, Eastern European and other programs often store text in `CHARACTER SET NONE`; if the export warns that values are not valid UTF-8, name the real encoding: `--charset WIN1251` (or `WIN1250`, `WIN1252`, `KOI8R`, `DOS866` …).
 
-Next steps for the CSV files: [open them in Excel or load them elsewhere]({{ '/firebird-to-csv/' | relative_url }}), or [move the data to PostgreSQL]({{ '/firebird-to-postgresql/' | relative_url }}).
+Next steps for the CSV files: [open them in Excel or load them elsewhere]({{ '/firebird-to-csv/' | relative_url }}), or move the data to [PostgreSQL]({{ '/firebird-to-postgresql/' | relative_url }}) or [SQL Server]({{ '/firebird-to-sql-server/' | relative_url }}).
 
 ## Which files it reads
 

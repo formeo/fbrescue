@@ -1,12 +1,12 @@
 ---
-title: Migrar os dados do Firebird para o PostgreSQL
-description: "Leve as tabelas do Firebird para o PostgreSQL: exporte o .fdb para CSV sem servidor Firebird, mapeie os tipos, carregue com \\copy. MySQL e SQL Server também."
+title: Migrar Firebird para PostgreSQL sem servidor Firebird
+description: "Migre um banco Firebird para o PostgreSQL: exporte o .fdb para CSV sem servidor Firebird, mapeie os tipos, carregue com \\copy, confira as linhas."
 lang: pt-BR
 ---
 
-# Migrar os dados do Firebird para o PostgreSQL
+# Migrar Firebird para PostgreSQL
 
-A parte dos dados de uma migração: levar todas as tabelas de um banco Firebird 2.5–5.0 para o PostgreSQL. O [fbrescue](https://github.com/formeo/fbrescue), uma ferramenta gratuita e de código aberto (licença MIT), lê o arquivo `.fdb` diretamente, então o servidor antigo não precisa estar rodando, e o CSV dele é exatamente o que o `COPY` do PostgreSQL espera.
+A parte dos dados de uma migração do Firebird para o PostgreSQL: levar todas as tabelas de um banco Firebird 2.5–5.0 para o PostgreSQL. O [fbrescue](https://github.com/formeo/fbrescue), uma ferramenta gratuita e de código aberto (licença MIT), lê o arquivo `.fdb` diretamente, então o servidor antigo não precisa estar rodando, e o CSV dele é exatamente o que o `COPY` do PostgreSQL espera.
 
 ## 1. Exportar
 
@@ -47,8 +47,12 @@ O formato CSV do PostgreSQL lê um campo vazio como NULL e `""` como string vazi
 
 O fbrescue leva tabelas e linhas. Chaves primárias e estrangeiras, índices, generators (sequences), triggers, procedures e views não são exportados: crie-os no PostgreSQL e ajuste cada sequence para depois da maior chave, por exemplo `SELECT setval('clientes_id_seq', (SELECT max(id) FROM clientes));`.
 
-## MySQL, SQL Server, SQLite
+## 5. Conferir o resultado
 
-Mesmo CSV, mesmos passos: `LOAD DATA INFILE … FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' IGNORE 1 LINES` no MySQL, `BULK INSERT … WITH (FORMAT = 'CSV', FIRSTROW = 2)` no SQL Server, `.import --csv` no SQLite. Confira como cada um lê campos vazios: nem todos os carregam como NULL.
+O `fbrescue export` mostra o número de linhas de cada tabela (`--json` dá os números em formato legível por máquina). Compare com `SELECT count(*) FROM "CLIENTES";` no PostgreSQL. Código de saída 2 significa que algumas linhas ficaram de fora: os motivos estão no resumo e em `_errors.jsonl`.
+
+## SQL Server, MySQL, SQLite
+
+O SQL Server tem uma página própria: [Migrar Firebird para SQL Server]({{ '/pt/firebird-to-sql-server/' | relative_url }}). Para os outros, mesmo CSV, mesmos passos: `LOAD DATA INFILE … FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' IGNORE 1 LINES` no MySQL, `.import --csv` no SQLite. Confira como cada um lê campos vazios: nem todos os carregam como NULL.
 
 Mais sobre os arquivos CSV: [Exportar um banco Firebird para CSV]({{ '/pt/firebird-to-csv/' | relative_url }}).
