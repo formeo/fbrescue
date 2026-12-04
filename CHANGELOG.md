@@ -3,7 +3,7 @@
 Each version's section is also its release notes on GitHub
 (`tools/release/notes.sh`).
 
-## Unreleased
+## v1.0.0 — 2026-12-04
 
 Direct loading into a new Firebird database.
 
