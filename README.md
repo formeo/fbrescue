@@ -9,7 +9,7 @@ Open-source Firebird recovery tool: read-only data recovery for Firebird 2.5–5
 
 `fbrescue` reads `.fdb` / `.gdb` files directly, without the Firebird engine, and gets data out of databases that `gbak` cannot back up. **It never modifies the source file.**
 
-> **Status: v0.7.** `info` and `scan` analyze a database; `tables` and `export` get the schema and the data out without the engine — from intact databases, and from damaged ones as far as the pages allow ([recovery rate](#recovery-rate)); `load` writes a complete recovery into a separate, existing empty database through a Firebird server; `page` shows a single page; `report` makes a diagnostic report without data. On a damaged database, work on a copy and try `gfix` and `gbak` first: they are the engine's own tools.
+> **Status: v1.0.** `info` and `scan` analyze a database; `tables` and `export` get the schema and the data out without the engine — from intact databases, and from damaged ones as far as the pages allow ([recovery rate](#recovery-rate)); `load` writes a complete recovery into a separate, existing empty database through a Firebird server; `page` shows a single page; `report` makes a diagnostic report without data. On a damaged database, work on a copy and try `gfix` and `gbak` first: they are the engine's own tools.
 
 ## When to use it
 
@@ -30,7 +30,7 @@ Download the archive for your system from [Releases](https://github.com/formeo/f
 
 ```
 sha256sum -c SHA256SUMS --ignore-missing
-gh attestation verify fbrescue_v0.7.0_windows_amd64.zip -R formeo/fbrescue
+gh attestation verify fbrescue_v1.0.0_windows_amd64.zip -R formeo/fbrescue
 ```
 
 With Go 1.24 or later: `go install github.com/formeo/fbrescue/cmd/fbrescue@latest`.
