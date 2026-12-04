@@ -260,7 +260,15 @@ func startLoadServer(t *testing.T, engine, port string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command(filepath.Join(root, "bin", binary), "-p", port)
+	serverBinary := filepath.Join(root, "bin", binary)
+	args := []string{"-p", port}
+	if engine == "fb25" && os.Geteuid() != 0 {
+		// Firebird 2.5 refuses to run as an ordinary user. A user namespace
+		// maps the test user to root without sudo or host privilege changes.
+		args = append([]string{"--user", "--map-root-user", "--", serverBinary}, args...)
+		serverBinary = "unshare"
+	}
+	cmd := exec.Command(serverBinary, args...)
 	cmd.Env = append(os.Environ(),
 		"FIREBIRD="+root,
 		"FIREBIRD_LOCK="+lockDir,
