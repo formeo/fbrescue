@@ -261,22 +261,26 @@ func startLoadServer(t *testing.T, engine, port string) {
 		t.Fatal(err)
 	}
 	serverBinary := filepath.Join(root, "bin", binary)
-	args := []string{"-p", port}
-	if engine == "fb25" && os.Geteuid() != 0 {
-		// Firebird 2.5 refuses to run as an ordinary user. A user namespace
-		// maps the test user to root without sudo or host privilege changes.
-		args = append([]string{"--user", "--map-root-user", "--", serverBinary}, args...)
-		serverBinary = "unshare"
-	}
-	cmd := exec.Command(serverBinary, args...)
-	cmd.Env = append(os.Environ(),
-		"FIREBIRD="+root,
-		"FIREBIRD_LOCK="+lockDir,
-		"FIREBIRD_TMP="+tmpDir,
-		"LD_LIBRARY_PATH="+filepath.Join(root, "lib")+":"+filepath.Join(cache, "compat")+":"+os.Getenv("LD_LIBRARY_PATH"),
+	serverEnv := []string{
+		"FIREBIRD=" + root,
+		"FIREBIRD_LOCK=" + lockDir,
+		"FIREBIRD_TMP=" + tmpDir,
+		"LD_LIBRARY_PATH=" + filepath.Join(root, "lib") + ":" + filepath.Join(cache, "compat") + ":" + os.Getenv("LD_LIBRARY_PATH"),
 		"ISC_USER=SYSDBA",
 		"ISC_PASSWORD=masterkey",
-	)
+	}
+	useSudo := engine == "fb25" && os.Geteuid() != 0
+	var cmd *exec.Cmd
+	if useSudo {
+		// Firebird 2.5 refuses ordinary users, and GitHub disables user
+		// namespaces. Use the runner's passwordless sudo with only server env.
+		args := append([]string{"-n", "--", "env"}, serverEnv...)
+		args = append(args, serverBinary, "-p", port)
+		cmd = exec.Command("sudo", args...)
+	} else {
+		cmd = exec.Command(serverBinary, "-p", port)
+		cmd.Env = append(os.Environ(), serverEnv...)
+	}
 	cmd.Stdout = serverLog
 	cmd.Stderr = serverLog
 	if err := cmd.Start(); err != nil {
@@ -285,10 +289,26 @@ func startLoadServer(t *testing.T, engine, port string) {
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()
 	t.Cleanup(func() {
-		_ = cmd.Process.Kill()
+		if useSudo {
+			_ = cmd.Process.Signal(os.Interrupt) // sudo relays it to the server
+		} else {
+			_ = cmd.Process.Kill()
+		}
 		if done != nil {
-			if err := <-done; err != nil && !strings.Contains(err.Error(), "signal: killed") {
-				t.Logf("%s server shutdown: %v", engine, err)
+			var shutdownErr error
+			if useSudo {
+				select {
+				case shutdownErr = <-done:
+				case <-time.After(5 * time.Second):
+					_ = cmd.Process.Kill()
+					shutdownErr = <-done
+				}
+			} else {
+				shutdownErr = <-done
+			}
+			if shutdownErr != nil && !strings.Contains(shutdownErr.Error(), "signal: killed") &&
+				!strings.Contains(shutdownErr.Error(), "signal: interrupt") {
+				t.Logf("%s server shutdown: %v", engine, shutdownErr)
 			}
 		}
 		_ = serverLog.Close()
