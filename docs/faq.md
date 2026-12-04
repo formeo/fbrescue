@@ -11,10 +11,10 @@ faq:
       [open a .fdb file without Firebird](../open-fdb-without-firebird/).
   - q: Does fbrescue change or repair my database file?
     a: >-
-      No. It opens the file read-only and never writes to it; a test in CI runs every command on read-only
-      copies of real databases and checks that nothing changed. fbrescue gets the data out into files you
-      load into a new database; it does not repair the original. Still work on a copy: other tools you try
-      may write to it.
+      No. It opens the source file read-only and never writes to it; a test in CI runs every command on read-only
+      copies of real databases and checks that nothing changed. `load` writes only to a separate, existing empty
+      target and never creates or overwrites a database file. fbrescue does not repair the original. Still work
+      on a copy: other tools you try may write to it.
   - q: Which Firebird versions does it support?
     a: >-
       Firebird 2.5, 3.0, 4.0 and 5.0 (ODS 11.2 to 13.1), including Firebird 4 types (INT128, DECFLOAT,
@@ -22,7 +22,7 @@ faq:
       Firebird 1.x, 2.0 and 2.1 are not supported.
   - q: Is the JSON output stable for scripts?
     a: >-
-      Yes. The JSON documents from `info`, `scan`, `tables`, `page`, `export --json` and `report` contain
+      Yes. The JSON documents from `info`, `scan`, `tables`, `page`, `export --json`, `load --json` and `report` contain
       the integer field `schema_version: 1`. Within a major fbrescue version, existing fields keep their
       names and JSON types; new optional fields may be added, so consumers should ignore fields they do not know. JSONL export rows and
       `_errors.jsonl` are data files, not versioned envelopes. See the full
@@ -39,8 +39,8 @@ faq:
   - q: Is there a free alternative to IBSurgeon FirstAID?
     a: >-
       For getting the data out, yes: fbrescue. FirstAID is a commercial Windows tool that can repair the database file in place or extract data,
-      and supports InterBase and older Firebird versions. fbrescue is free, read-only, runs on Windows,
-      Linux and macOS, and only extracts data, from Firebird 2.5 to 5.0. See the [comparison](../compare/).
+      and supports InterBase and older Firebird versions. fbrescue is free, preserves the source file, runs on Windows,
+      Linux and macOS, and recovers tables and rows from Firebird 2.5 to 5.0 into export files or a separate empty database. See the [comparison](../compare/).
   - q: What does fbrescue not recover?
     a: >-
       Indexes, triggers, stored procedures, views, users, generator values and constraints: it exports table

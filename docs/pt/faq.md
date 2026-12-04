@@ -11,10 +11,10 @@ faq:
       passo: [abrir um arquivo .fdb sem o Firebird](../open-fdb-without-firebird/).
   - q: O fbrescue altera ou conserta o meu arquivo de banco?
     a: >-
-      Não. Ele abre o arquivo só para leitura e nunca grava nele; um teste no CI roda todos os comandos em
-      cópias somente leitura de bancos reais e confere que nada mudou. O fbrescue extrai os dados para
-      arquivos que você carrega num banco novo; ele não conserta o original. Mesmo assim, trabalhe numa
-      cópia: outras ferramentas que você testar podem gravar nela.
+      Não. Ele abre o arquivo de origem só para leitura e nunca grava nele; um teste no CI roda todos os comandos
+      em cópias somente leitura de bancos reais e confere que nada mudou. `load` grava somente num banco de
+      destino separado, vazio e já existente, e nunca cria nem sobrescreve um arquivo de banco. O fbrescue não
+      conserta o original. Mesmo assim, trabalhe numa cópia: outras ferramentas podem gravar nela.
   - q: Quais versões do Firebird ele suporta?
     a: >-
       Firebird 2.5, 3.0, 4.0 e 5.0 (ODS 11.2 a 13.1), incluindo os tipos do Firebird 4 (INT128, DECFLOAT,
@@ -22,7 +22,7 @@ faq:
       não são suportados.
   - q: A saída JSON é estável para uso em scripts?
     a: >-
-      Sim. Os documentos JSON de `info`, `scan`, `tables`, `page`, `export --json` e `report` contêm o
+      Sim. Os documentos JSON de `info`, `scan`, `tables`, `page`, `export --json`, `load --json` e `report` contêm o
       campo inteiro `schema_version: 1`. Dentro de uma versão principal do fbrescue, os campos existentes
       mantêm seus nomes e tipos JSON; novos campos opcionais podem ser adicionados, portanto os
       consumidores devem ignorar campos desconhecidos. As
@@ -41,8 +41,8 @@ faq:
     a: >-
       Para extrair os dados, sim: o fbrescue. O FirstAID é uma ferramenta comercial para Windows que pode
       consertar o arquivo do banco no lugar ou extrair os dados, e suporta InterBase e versões antigas do
-      Firebird. O fbrescue é gratuito, só lê o arquivo, roda em Windows, Linux e macOS e só extrai dados,
-      do Firebird 2.5 ao 5.0. Veja a [comparação](../compare/).
+      Firebird. O fbrescue é gratuito, preserva o arquivo de origem, roda em Windows, Linux e macOS e recupera
+      tabelas e linhas do Firebird 2.5 ao 5.0 em arquivos de exportação ou num banco vazio separado. Veja a [comparação](../compare/).
   - q: O que o fbrescue não recupera?
     a: >-
       Índices, triggers, stored procedures, views, usuários, valores de generators e constraints: ele
