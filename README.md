@@ -9,7 +9,7 @@ Open-source Firebird recovery tool: read-only data recovery for Firebird 2.5–5
 
 `fbrescue` reads `.fdb` / `.gdb` files directly, without the Firebird engine, and gets data out of databases that `gbak` cannot back up. **It never modifies the source file.**
 
-> **Status: v0.7.** `info` and `scan` analyze a database; `tables` and `export` get the schema and the data out without the engine — from intact databases, and from damaged ones as far as the pages allow ([recovery rate](#recovery-rate)); `page` shows a single page; `report` makes a diagnostic report without data. On a damaged database, work on a copy and try `gfix` and `gbak` first: they are the engine's own tools.
+> **Status: v0.7.** `info` and `scan` analyze a database; `tables` and `export` get the schema and the data out without the engine — from intact databases, and from damaged ones as far as the pages allow ([recovery rate](#recovery-rate)); `load` writes a complete recovery into a separate, existing empty database through a Firebird server; `page` shows a single page; `report` makes a diagnostic report without data. On a damaged database, work on a copy and try `gfix` and `gbak` first: they are the engine's own tools.
 
 ## When to use it
 
@@ -69,16 +69,44 @@ Wrote rescued: schema.sql and 2 sql files
 | `scan <db>` | page map, damage, per-table summary. Exit status 2 when it finds problems: pages holding another page's contents, pages in use with an invalid type, broken pointer page chains, data pages no table references, missing transaction inventory pages, truncated files |
 | `tables <db>` | `CREATE TABLE` statements for the user tables, from the stored record formats |
 | `export <db> --out <dir>` | the rows of every user table, plus `schema.sql`. `--format csv` (default), `sql` (INSERTs for isql) or `jsonl`; `--excel` for CSV that Excel opens by double-click where the decimal separator is a comma (UTF-8 BOM, `;`, decimal comma); `--table NAME` to pick tables; `--charset WIN1251` to decode text stored in CHARACTER SET NONE; `--include-deleted` to also write deleted rows whose old version is still on disk to `<table>.deleted.<format>`; `--versions all` to write every version of every row still on disk, with its transaction and that transaction's state, to `<table>.versions.<format>`; `--ddl schema.sql` for tables whose definition is lost (see below). Exit status 2 when something was left out: the reasons are printed, and rows that could not be read are listed in `_errors.jsonl` |
+| `load <db> --target <DSN>` | recovered tables and rows into an existing empty database on a Firebird 2.5–5.0 server, for example `--target SYSDBA@localhost//var/lib/firebird/recovered.fdb`. The password comes only from `FBRESCUE_PASSWORD`; `--table`, `--charset` and `--ddl` work as for export. The source stays read-only, and the target file is never created or overwritten. Exit status 2 means recovery was incomplete and the rows were rolled back |
 | `page <db> <N>` | one page decoded: type and header fields; for data pages every record with its flags, transaction state, version chain and values; pointer pages list their data pages |
 | `report <db>` | a JSON report to attach to a bug report: header, page map, problems found, what exporting each table ran into. No values; table and column names are replaced by numbers |
 
-`info`, `scan`, `tables`, `page` and `export` take `--json`; `report` always writes JSON. Every JSON document has `schema_version: 1`: existing fields keep their names, meanings and types within a major version. See the [JSON output schema](docs/json.md), including the `report` anonymization contract. A single static binary for Windows, Linux and macOS: no fbclient, no cgo. Multi-file databases are supported: secondary files are looked up next to the main file first. A damaged header page is not fatal for `info` and `scan`: the page size is detected from the other pages.
+`info`, `scan`, `tables`, `page`, `export` and `load` take `--json`; `report` always writes JSON. Every JSON document has `schema_version: 1`: existing fields keep their names, meanings and types within a major version. See the [JSON output schema](docs/json.md), including the `report` anonymization contract. A single static binary for Windows, Linux and macOS: no fbclient, no cgo. Multi-file databases are supported: secondary files are looked up next to the main file first. A damaged header page is not fatal for `info` and `scan`: the page size is detected from the other pages.
 
 What export handles: every column type of Firebird 2.5–5.0 — arrays; BLOBs of every level, segmented and stream; INT128, DECFLOAT, TIME/TIMESTAMP WITH TIME ZONE with region zones; text in UTF8, UNICODE_FSS and the single-byte character sets (WIN125x, KOI8R/U, ISO8859_x, DOSxxx, CYRL and NEXT); tables altered many times (each row is read with the format it was written with, columns added later get the default the engine would show); records larger than a page; the record encodings of Firebird 2.5 to 5.0, including 48-bit transaction numbers on Firebird 4+ with the correct transaction state. CSV keeps NULL (empty field) apart from an empty string (`""`). Each row is exported as SELECT would see it after all transactions finished: the newest committed version, read through the chain of older versions, including versions stored as differences. In tests a 140 MB database exports to CSV in under a second.
 
 BLOBs in SQL exports: values up to 1 MB are written inline as joined literals; larger ones go to `<table>.blobs/<row>.<column>.txt|bin`, with NULL and a comment naming the file in the INSERT. CSV and JSON Lines always hold the whole value. Firebird 2.5's isql reads statements of at most 64 KB, so SQL files with large inline values load only with isql 3.0 or later.
 
 Arrays are nested values in JSON Lines (`[[1,2,3],[4,5,6]]`) and compact JSON text in CSV and SQL. A partially written array is completed with zero values, as the engine reads it; NULL stays NULL. Firebird has no separate empty value for a fixed-size array. SQL array strings preserve the data for an API-based loader, but `isql` cannot assign them to array columns.
+
+## Load into a new Firebird database
+
+`load` sends recovered values directly to a Firebird 2.5–5.0 server through a pure-Go wire driver. It does not parse SQL, CSV or JSON Lines back, so typed values, BLOBs and arrays keep their structure. The driver is part of the same static binary: no `isql`, `fbclient`, cgo or other client-side runtime is needed. A reachable Firebird server is needed only for the target.
+
+Create an empty target database first, using the server's usual administration tools. For example, in `isql`:
+
+```sql
+CREATE DATABASE '/var/lib/firebird/recovered.fdb'
+  DEFAULT CHARACTER SET UTF8;
+```
+
+Then pass its server-side path in the target DSN. Put the password in the environment, never in the command line (where shell history and the process list could expose it):
+
+```sh
+read -rsp 'Firebird password: ' FBRESCUE_PASSWORD; echo
+export FBRESCUE_PASSWORD
+fbrescue load damaged.fdb \
+  --target SYSDBA@localhost//var/lib/firebird/recovered.fdb
+unset FBRESCUE_PASSWORD
+```
+
+**`load` never creates or overwrites a database file.** The target must already exist and contain no user relations. This also prevents an accidental overwrite if the target path is the source path. The source database is always opened read-only.
+
+The recovered schema contains tables and columns, NOT NULL and computed columns. Constraints, indexes, triggers, procedures, views, standalone domains, users and generator values are not recreated. The empty schema is committed first; then all selected rows are inserted in one transaction and committed only if recovery is complete. Any read, conversion or insert error, omitted column, skipped row or recovery warning rolls back the rows and drops the newly created empty tables. If a network failure makes the row commit outcome uncertain, the schema is left in place because dropping it could destroy rows that did reach the target; inspect the target before retrying.
+
+Firebird does not support NULL array elements. The loader rejects DECFLOAT, TIME/TIMESTAMP WITH TIME ZONE and OCTETS array elements, and any scaled numeric array element whose conversion through the driver would round or overflow. Nothing is committed in those cases. Use the export formats for manual partial recovery when the source cannot produce a complete result.
 
 ## Damaged databases
 
@@ -125,13 +153,14 @@ Rows on a page that is zeroed or cut off are gone; the rest is recovered. The te
 | v0.5 | `export --excel`; site in English, Russian and Portuguese |
 | v0.6 | CYRL and NEXT; 48-bit transaction numbers on Firebird 4+; parser fuzzing |
 | v0.7 | array columns; stable, versioned JSON output |
-| v1.0 | load into a new database, package managers |
+| v1.0 | load into a new database |
+| later | package managers |
 
 ## How correctness is checked
 
 Every assumption about the on-disk format is tested against databases created by real Firebird engines; [docs/format.md](docs/format.md) lists each one and how it was verified. `tools/mkcorpus/mkcorpus.sh` downloads Firebird 2.5, 3.0, 4.0 and 5.0 and creates 81 test databases in embedded mode: plain data, deleted rows, each header flag fbrescue names, multi-file, three TIP pages, 48-bit transaction numbers, more than one page inventory range, every exported column type with edge values, tables altered seven times, records larger than a page, rolled-back changes and record versions left on disk, BLOBs of every level, Firebird 4 types with edge values, a shop database for the damage tests. Each engine's own `gstat -h` and `gstat -d -r -s` output is saved as the reference.
 
-The main export test is a round trip through the engine: the SQL export is loaded into a new database by the same Firebird version, and `SELECT` on it must print exactly what `SELECT` on the original prints — every value of every row, in the engine's own formatting. CI runs all tests against the corpus, including damaged copies (zeroed, misplaced and truncated pages, broken chains) and a check that no command ever changes the database file. It also fuzzes the header/page, record and scanner parsers for 60 seconds each.
+The main export test is a round trip through the engine: the SQL export is loaded into a new database by the same Firebird version, and `SELECT` on it must print exactly what `SELECT` on the original prints — every value of every row, in the engine's own formatting. The direct-load integration tests connect to real Firebird 2.5, 3.0, 4.0 and 5.0 servers, load base, type, array and Firebird 4 type databases, and require the source and target JSON Lines exports to match byte for byte. They also check source-file hashes, rejection of a nonempty target, and row rollback plus schema cleanup after an error. CI runs all tests against the corpus, including damaged copies (zeroed, misplaced and truncated pages, broken chains) and a check that no command ever changes the source database file. It also fuzzes the header/page, record and scanner parsers for 60 seconds each.
 
 ```sh
 # Ubuntu: sudo apt-get install libtommath1 libncurses6
