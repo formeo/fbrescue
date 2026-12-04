@@ -3,6 +3,27 @@
 Each version's section is also its release notes on GitHub
 (`tools/release/notes.sh`).
 
+## Unreleased
+
+Direct loading into a new Firebird database.
+
+- **`load`.** Recovered tables and typed rows, including BLOBs and arrays, can
+  now be written directly to an existing empty database on a Firebird 2.5–5.0
+  server. The pure-Go driver is linked into the same static binary; no client
+  library, cgo or helper program is required
+  ([#21](https://github.com/formeo/fbrescue/issues/21)).
+- **Safe target handling.** `load` never creates or overwrites a database file,
+  rejects a target with user relations and takes the password only from
+  `FBRESCUE_PASSWORD`. The source database remains read-only.
+- **No partial commit.** Rows share one transaction and are committed only
+  after complete recovery. Ordinary errors roll back the rows and remove the
+  newly created empty schema; an uncertain commit leaves the schema in place
+  rather than risking rows that may have reached the server.
+- **JSON and integration tests.** `load --json` joins the schema-version-1
+  document family. Round trips through real Firebird 2.5–5.0 servers compare
+  source and target JSON Lines byte for byte and verify source hashes,
+  nonempty-target rejection and failure cleanup.
+
 ## v0.7.0 — 2026-12-02
 
 Array columns and a stable, versioned JSON contract.

@@ -26,7 +26,13 @@ type Options struct {
 	AllVersions    bool     // also write every record version on disk, to <table>.versions.<format>
 	Excel          bool     // CSV for a double-click in Excel: UTF-8 BOM, ';' between fields, decimal comma
 	Value          value.Options
+	stream         RowSink
+	errorSink      func(ErrorLine)
 }
+
+// RowSink receives one recovered row. The values are reused for the next row;
+// implementations that retain them must copy the slice and its byte slices.
+type RowSink func(table *meta.Table, columns []*meta.Column, values []any) error
 
 // Result summarizes an export.
 type Result struct {
@@ -89,11 +95,19 @@ func Exported(c *meta.Column) (bool, string) {
 // Run exports the tables of cat into opt.Dir. progress, if not nil, is
 // called after each table.
 func Run(cat *meta.Catalog, opt Options, progress func(*TableResult)) (*Result, error) {
-	tables, err := selectTables(cat, opt.Tables)
+	return run(cat, opt, progress)
+}
+
+// Stream reads the current committed rows without creating export files.
+// Row-level and column-level read errors are reported through errorSink and
+// in Result; the sink must not be called for skipped rows.
+func Stream(cat *meta.Catalog, tables []string, opt value.Options, sink RowSink, errorSink func(ErrorLine)) (*Result, error) {
+	return run(cat, Options{Format: "stream", Tables: tables, Value: opt, stream: sink, errorSink: errorSink}, nil)
+}
+
+func run(cat *meta.Catalog, opt Options, progress func(*TableResult)) (*Result, error) {
+	tables, err := SelectTables(cat, opt.Tables)
 	if err != nil {
-		return nil, err
-	}
-	if err := os.MkdirAll(opt.Dir, 0o755); err != nil {
 		return nil, err
 	}
 	res := &Result{Tables: []*TableResult{}, Warnings: []string{}, Notes: []string{}}
@@ -101,34 +115,45 @@ func Run(cat *meta.Catalog, opt Options, progress func(*TableResult)) (*Result, 
 	// scanning): they go first, once all tables are done.
 	defer func() { res.Warnings = append(append([]string{}, cat.Warnings...), res.Warnings...) }()
 
-	schema, err := os.Create(filepath.Join(opt.Dir, "schema.sql"))
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = schema.Close() }()
-	if err := WriteSchema(schema, tables); err != nil {
-		return nil, err
-	}
-
-	errPath := filepath.Join(opt.Dir, "_errors.jsonl")
-	_ = os.Remove(errPath) // from an earlier run into the same directory
-	var errFile *os.File
+	var schema, errFile *os.File
 	logError := func(e ErrorLine) error {
+		res.Errors++
+		if opt.errorSink != nil {
+			opt.errorSink(e)
+		}
+		if opt.stream != nil {
+			return nil
+		}
 		if errFile == nil {
+			errPath := filepath.Join(opt.Dir, "_errors.jsonl")
+			_ = os.Remove(errPath) // from an earlier run into the same directory
 			if errFile, err = os.Create(errPath); err != nil {
 				return err
 			}
 		}
-		res.Errors++
 		b, _ := json.Marshal(e)
 		_, err := errFile.Write(append(b, '\n'))
 		return err
 	}
-	defer func() {
-		if errFile != nil {
-			_ = errFile.Close()
+	if opt.stream == nil {
+		if err := os.MkdirAll(opt.Dir, 0o755); err != nil {
+			return nil, err
 		}
-	}()
+		schema, err = os.Create(filepath.Join(opt.Dir, "schema.sql"))
+		if err != nil {
+			return nil, err
+		}
+		defer func() { _ = schema.Close() }()
+		if err := WriteSchema(schema, tables); err != nil {
+			return nil, err
+		}
+		_ = os.Remove(filepath.Join(opt.Dir, "_errors.jsonl"))
+		defer func() {
+			if errFile != nil {
+				_ = errFile.Close()
+			}
+		}()
+	}
 
 	names := fileNames(tables)
 	for _, t := range tables {
@@ -141,10 +166,15 @@ func Run(cat *meta.Catalog, opt Options, progress func(*TableResult)) (*Result, 
 			progress(tr)
 		}
 	}
-	return res, schema.Close()
+	if schema != nil {
+		return res, schema.Close()
+	}
+	return res, nil
 }
 
-func selectTables(cat *meta.Catalog, names []string) ([]*meta.Table, error) {
+// SelectTables returns all user tables, or the requested exact names with a
+// case-insensitive fallback matching export and load.
+func SelectTables(cat *meta.Catalog, names []string) ([]*meta.Table, error) {
 	if len(names) == 0 {
 		return cat.Tables, nil
 	}
@@ -201,7 +231,19 @@ type output struct {
 	w  rowWriter
 }
 
+type streamWriter struct {
+	table *meta.Table
+	cols  []*meta.Column
+	sink  RowSink
+}
+
+func (s streamWriter) row(vals []any) error { return s.sink(s.table, s.cols, vals) }
+func (s streamWriter) flush() error         { return nil }
+
 func openOutput(path string, opt Options, t *meta.Table, cols []*meta.Column, blobs blobSink) (*output, error) {
+	if opt.stream != nil {
+		return &output{w: streamWriter{table: t, cols: cols, sink: opt.stream}}, nil
+	}
 	f, err := os.Create(path)
 	if err != nil {
 		return nil, err
@@ -226,6 +268,9 @@ func openOutput(path string, opt Options, t *meta.Table, cols []*meta.Column, bl
 
 func (o *output) close() error {
 	err := o.w.flush()
+	if o.bw == nil {
+		return err
+	}
 	if err == nil {
 		err = o.bw.Flush()
 	}
@@ -252,13 +297,17 @@ func exportTable(cat *meta.Catalog, t *meta.Table, opt Options, tr *TableResult,
 	if err != nil {
 		return err
 	}
-	defer func() { _ = out.f.Close() }()
+	defer func() {
+		if out.f != nil {
+			_ = out.f.Close()
+		}
+	}()
 	var deleted, versions *output
 	defer func() {
-		if deleted != nil {
+		if deleted != nil && deleted.f != nil {
 			_ = deleted.f.Close()
 		}
-		if versions != nil {
+		if versions != nil && versions.f != nil {
 			_ = versions.f.Close()
 		}
 	}()

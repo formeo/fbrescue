@@ -36,25 +36,32 @@ Commands:
   scan    <db>                page map, damage, per-table summary
   tables  <db>                schema of the user tables (CREATE TABLE)
   export  <db> --out <dir>    export the user tables
+  load    <db> --target <DSN> load into an existing empty database on a Firebird server
   page    <db> <N>            decode one page: header, pointer slots, records and their values
   report  <db>                JSON report to attach to a bug report: structure and problems
                               found, no data, table and column names replaced by numbers
   version                     print the version
 
 Options:
-  --json                      machine-readable output (info, scan, tables, page, export summary)
+  --json                      machine-readable output (info, scan, tables, page, export, load)
+  --target USER@HOST/DB       load: existing empty target; password comes from FBRESCUE_PASSWORD
   --format csv|sql|jsonl      export: file format (default csv)
   --excel                     export: CSV that Excel opens by double-click where the decimal separator
                               is a comma: UTF-8 BOM, ';' between fields, decimal comma in numbers
-  --table NAME                export: only this table; repeat for more
-  --charset NAME              export: decode CHARACTER SET NONE text as NAME, e.g. WIN1251
+  --table NAME                export, load: only this table; repeat for more
+  --charset NAME              export, load: decode CHARACTER SET NONE text as NAME, e.g. WIN1251
   --include-deleted           export: also write deleted rows still on disk, to <table>.deleted.<format>
   --versions all              export: also write every record version still on disk, with its
                               transaction and state, to <table>.versions.<format>
-  --ddl FILE                  export, tables: CREATE TABLE statements for tables whose definition
+  --ddl FILE                  export, tables, load: CREATE TABLE statements for tables whose definition
                               is lost from the database (e.g. a schema.sql of an earlier export)
 
-Exit status: 0 ok, 1 error, 2 problems found (scan) or data left out (export).
+load does not create or overwrite a database file. Create the empty target first.
+All rows commit together only after complete recovery. On an ordinary error the
+rows roll back and newly created empty tables are dropped. Never put the target
+password in the command line; set FBRESCUE_PASSWORD instead.
+
+Exit status: 0 ok, 1 error, 2 problems found (scan) or data left out (export/load).
 `
 
 func main() {
@@ -74,7 +81,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "version":
 		_, _ = fmt.Fprintln(stdout, "fbrescue", version)
 		return 0
-	case "info", "scan", "tables", "export", "page", "report":
+	case "info", "scan", "tables", "export", "load", "page", "report":
 		a, err := parseArgs(cmd, rest)
 		if err != nil {
 			_, _ = fmt.Fprintf(stderr, "fbrescue %s: %v\n", cmd, err)
@@ -91,6 +98,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return runPage(a, stdout, stderr)
 		case "report":
 			return runReport(a, stdout, stderr)
+		case "load":
+			return runLoad(a, stdout, stderr)
 		}
 		return runExport(a, stdout, stderr)
 	default:
@@ -109,6 +118,7 @@ type cliArgs struct {
 	charset        string
 	ddl            string
 	versions       string
+	target         string
 	tables         []string
 	pageNo         string // page: the page number
 }
@@ -117,7 +127,7 @@ type cliArgs struct {
 // as --name value or --name=value.
 func parseArgs(cmd string, in []string) (cliArgs, error) {
 	a := cliArgs{format: "csv"}
-	valued := map[string]*string{"out": &a.out, "format": &a.format, "charset": &a.charset, "ddl": &a.ddl, "versions": &a.versions, "table": nil}
+	valued := map[string]*string{"out": &a.out, "format": &a.format, "charset": &a.charset, "ddl": &a.ddl, "versions": &a.versions, "target": &a.target, "table": nil}
 	var paths []string
 	for i := 0; i < len(in); i++ {
 		arg := in[i]
@@ -139,7 +149,7 @@ func parseArgs(cmd string, in []string) (cliArgs, error) {
 			continue
 		}
 		dst, ok := valued[name]
-		if !ok || cmd != "export" && (cmd != "tables" || name != "ddl") {
+		if !ok || !valueOptionAllowed(cmd, name) {
 			return a, fmt.Errorf("unknown option %s", arg)
 		}
 		if !hasVal {
@@ -179,7 +189,22 @@ func parseArgs(cmd string, in []string) (cliArgs, error) {
 			return a, fmt.Errorf("unknown --versions %q: use all or visible", a.versions)
 		}
 	}
+	if cmd == "load" && a.target == "" {
+		return a, fmt.Errorf("--target USER@HOST/DB is required")
+	}
 	return a, nil
+}
+
+func valueOptionAllowed(cmd, name string) bool {
+	switch cmd {
+	case "export":
+		return name != "target"
+	case "load":
+		return name == "target" || name == "table" || name == "charset" || name == "ddl"
+	case "tables":
+		return name == "ddl"
+	}
+	return false
 }
 
 func writeJSON(w io.Writer, v any) {

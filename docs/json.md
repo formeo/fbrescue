@@ -1,10 +1,10 @@
 # JSON output schema
 
-`info --json`, `scan --json`, `tables --json`, `page --json` and
-`export --json` write one JSON object to standard output. `report` always
-writes one JSON object, with or without `--json`.
+`info --json`, `scan --json`, `tables --json`, `page --json`,
+`export --json` and `load --json` write one JSON object to standard output.
+`report` always writes one JSON object, with or without `--json`.
 
-Schema version 1 applies to these six documents. Every document has a top-level
+Schema version 1 applies to these seven documents. Every document has a top-level
 integer field:
 
 ```json
@@ -157,6 +157,46 @@ Export table object:
 | `deleted_file` | string | optional | Deleted-row output file |
 | `versions` | integer | optional | Versions written with `--versions all` |
 | `versions_file` | string | optional | Version output file |
+
+## `load --json`
+
+| Field | Type | Presence | Meaning |
+|---|---|---|---|
+| `schema_version` | integer | always | `1` |
+| `committed` | boolean | always | Whether the row transaction was confirmed committed |
+| `tables` | array of load table objects | always | One object per selected table reached by recovery |
+| `warnings` | array of strings | always | Data omitted or possibly wrong; any warning prevents commit |
+| `notes` | array of strings | always | Informational messages; no data lost |
+| `errors` | integer | always | Number of recovery diagnostics |
+| `diagnostics` | array of diagnostic objects | always | Recovery errors that would otherwise be written to `_errors.jsonl` |
+
+Load table object:
+
+| Field | Type | Presence | Meaning |
+|---|---|---|---|
+| `name` | string | always | Table name |
+| `rows` | integer | always | Recovered rows sent to the target before a commit or rollback |
+| `skipped` | integer | always | Existing rows that could not be recovered |
+| `omitted_columns` | array of strings | optional | Columns not recovered |
+
+Diagnostic object:
+
+| Field | Type | Presence | Meaning |
+|---|---|---|---|
+| `table` | string | always | Table name |
+| `page` | integer | optional | Data page number |
+| `line` | integer | optional | Record slot number |
+| `column` | string | optional | Column whose value could not be recovered |
+| `reason` | string | always | Diagnostic message |
+
+`committed: true` is emitted only after every selected row has been inserted and
+the row transaction has committed. On ordinary failure the rows are rolled back
+and the newly created empty tables are dropped. After an uncertain commit,
+`committed` remains `false`, but that does not prove that no rows reached the
+target: the schema is deliberately left in place and the target must be
+inspected before retrying. Operational errors such as an invalid target or a
+failed insert are printed on standard error; the JSON document contains the
+recovery result when one is available.
 
 ## `page --json`
 
