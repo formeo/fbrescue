@@ -1,5 +1,5 @@
 ---
-title: "Firebird database recovery service: diagnosis and data extraction"
+title: "Firebird recovery service: diagnosis and data extraction"
 description: "Remote recovery of damaged Firebird 2.5–5.0 databases by the author of fbrescue: diagnosis on a copy, data extraction and a report of what was lost."
 lang: en
 ---

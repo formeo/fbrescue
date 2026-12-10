@@ -1,5 +1,5 @@
 ---
-title: "Recuperação de banco Firebird: diagnóstico e extração de dados"
+title: "Recuperação de banco Firebird: diagnóstico e extração"
 description: "Recuperação remota de bancos Firebird 2.5–5.0 danificados pelo autor do fbrescue: diagnóstico de uma cópia, extração dos dados e relatório das perdas."
 lang: pt-BR
 ---
