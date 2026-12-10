@@ -27,4 +27,4 @@ isql -ch UTF8 -i resgate/CLIENTES.sql novo.fdb  # e assim por diante, para cada 
 
 Se o texto sair ilegível, o banco provavelmente guarda texto em `CHARACTER SET NONE`: informe a codificação real, em geral `--charset WIN1252` ou `--charset ISO8859_1` em programas brasileiros.
 
-Se quiser ajuda, abra uma [issue](https://github.com/formeo/fbrescue/issues) e anexe a saída de `fbrescue report copia.fdb`: ela descreve o dano sem nenhum dos seus dados, e com os nomes de tabelas e colunas trocados por números. Pode escrever em português.
+Se quiser ajuda, abra uma [issue](https://github.com/formeo/fbrescue/issues) e anexe a saída de `fbrescue report copia.fdb`: ela descreve o dano sem nenhum dos seus dados, e com os nomes de tabelas e colunas trocados por números. Pode escrever em português. Se preferir que alguém faça a recuperação por você, veja o [serviço de recuperação]({{ '/pt/recovery-service/' | relative_url }}).

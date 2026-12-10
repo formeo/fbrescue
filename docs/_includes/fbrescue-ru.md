@@ -25,4 +25,4 @@ isql -ch UTF8 -i rescued/schema.sql new.fdb
 isql -ch UTF8 -i rescued/CUSTOMERS.sql new.fdb  # и так для каждой таблицы
 ```
 
-Нужна помощь — откройте [issue](https://github.com/formeo/fbrescue/issues) и приложите вывод `fbrescue report copy.fdb`. Отчёт описывает повреждения без ваших данных, имена таблиц и колонок в нём заменены номерами.
+Нужна помощь — откройте [issue](https://github.com/formeo/fbrescue/issues) и приложите вывод `fbrescue report copy.fdb`. Отчёт описывает повреждения без ваших данных, имена таблиц и колонок в нём заменены номерами. Если хотите, чтобы восстановление сделали за вас, — [восстановление под заказ]({{ '/ru/recovery-service/' | relative_url }}).

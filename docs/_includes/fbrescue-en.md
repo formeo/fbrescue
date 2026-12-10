@@ -25,4 +25,4 @@ isql -ch UTF8 -i rescued/schema.sql new.fdb
 isql -ch UTF8 -i rescued/CUSTOMERS.sql new.fdb  # and so on for each table
 ```
 
-If you would like help, open an [issue](https://github.com/formeo/fbrescue/issues) and attach the output of `fbrescue report copy.fdb`: it describes the damage without any of your data, and with table and column names replaced by numbers.
+If you would like help, open an [issue](https://github.com/formeo/fbrescue/issues) and attach the output of `fbrescue report copy.fdb`: it describes the damage without any of your data, and with table and column names replaced by numbers. If you would rather have the recovery done for you, see the [recovery service]({{ '/recovery-service/' | relative_url }}).

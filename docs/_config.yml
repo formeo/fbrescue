@@ -8,6 +8,7 @@ lang: en
 languages: [en, ru, pt-BR] # see _data/i18n.yml
 goatcounter: formeo # https://formeo.goatcounter.com
 author: formeo
+contact_email: "" # the address on /recovery-service/; tools/site/check.py fails while it is empty
 plugins:
   - jekyll-seo-tag
   - jekyll-sitemap

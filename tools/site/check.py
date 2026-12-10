@@ -120,6 +120,8 @@ def main(site):
             errors.append(f"{rel}: no hreflang links (every page has a translation; is the front matter valid?)")
         if REPO in p.main_links and "MIT" not in p.main_text:
             errors.append(f"{rel}: the text links to the tool but does not say it is free and open source (MIT)")
+        if rel.parent.name == "recovery-service" and not any(h.startswith("mailto:") and "@" in h for h in p.main_links):
+            errors.append(f"{rel}: no contact address; set contact_email in docs/_config.yml")
         if p.lang != p_lang(f, site):
             errors.append(f"{rel}: <html lang> is {p.lang!r}, the page is in {p_lang(f, site)}")
     for f, p in pages.items():

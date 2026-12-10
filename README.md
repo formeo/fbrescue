@@ -24,6 +24,10 @@ Or the database is fine, but there is no Firebird to open it: fbrescue exports i
 
 What each error means and the order of steps that saves the most data: **[formeo.github.io/fbrescue](https://formeo.github.io/fbrescue/)** ([по-русски](https://formeo.github.io/fbrescue/ru/)).
 
+## Need assisted recovery?
+
+The tool is free, and the steps above are often enough. If you would rather have the recovery done for you, the author does it remotely: a paid diagnosis of a copy, then data extraction or a new database, with a written report of what was recovered and what was lost. Only a copy of the file is worked on, and the first review needs only the error text, not the database. No recovery of all data is promised: rows on destroyed pages are gone. Prices, process and a [sample report](https://formeo.github.io/fbrescue/recovery-service/#sample-report): [Firebird database recovery service](https://formeo.github.io/fbrescue/recovery-service/) ([по-русски](https://formeo.github.io/fbrescue/ru/recovery-service/)).
+
 ## Install
 
 Download the archive for your system from [Releases](https://github.com/formeo/fbrescue/releases/latest): a single binary for Windows, Linux or macOS, with nothing else to install. Each release lists SHA-256 checksums in `SHA256SUMS`, and every archive carries a build provenance attestation, so you can check that it was built from this repository by its release workflow:
