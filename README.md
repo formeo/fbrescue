@@ -65,7 +65,7 @@ Transactions  1-22: committed 22 · active 0 · dead 0 · limbo 0
 
 Table                    Pointer pages Data pages    Records   Deleted  Versions
 T                                    1         40       2700         0       386
-T2                                    1         16       1000       250       250
+T2                                   1         16       1000       250       250
 (38 system tables, 3332 records)
 
 No problems found.
@@ -129,7 +129,7 @@ What export does when the file is damaged, instead of stopping:
 - **Pages in the wrong place** (Firebird 3+ pages carry their own number): read from where they are, and never taken for the page whose place they occupy.
 - **Transaction inventory damaged:** versions of transactions older than the oldest interesting one are committed by definition. For newer ones whose state is lost, the newest version is taken as committed, and the export says for how many rows.
 - **Header page damaged:** the page size comes from the other pages, the ODS version from the system tables (the one under which they read their own names).
-- **Table or column definitions damaged:** tables missing from RDB$RELATIONS are exported as `TABLE_<id>`, columns missing from RDB$RELATION_FIELDS as `FIELD_<id>`. When the record formats themselves are lost, `export --ddl schema.sql` reads the tables with layouts computed from CREATE TABLE statements. Those can be the creation script, `isql -x` output, or the `schema.sql` of an earlier fbrescue export. A definition is matched to its table by name, or, when the name is lost too, by the length of the table's records. It works for tables whose columns were never dropped or changed.
+- **Table or column definitions damaged:** tables missing from RDB$RELATIONS come out as `TABLE_<id>`, columns missing from RDB$RELATION_FIELDS as `FIELD_<id>`. When the record formats themselves are lost, `--ddl` takes CREATE TABLE statements — the database's creation script, `isql -x` output, or the `schema.sql` of an earlier fbrescue export — and computes the record layout the engine would give those tables. A definition is matched to its table by name, or, when the name is lost too, by the length of the table's records. It works for tables whose columns were never dropped or changed.
 
 Anything left out or uncertain is in the summary and in `_errors.jsonl`, and the exit status is 2.
 
