@@ -1,5 +1,32 @@
 # Packages
 
+## Homebrew (macOS and Linux)
+
+The canonical Formula lives in
+[formeo/homebrew-tap](https://github.com/formeo/homebrew-tap), not in this
+repository. It installs the v1.0.0 release binaries on macOS (Intel and Apple
+Silicon) and Linux (amd64 and arm64):
+
+```sh
+brew tap formeo/tap
+brew install fbrescue
+```
+
+If Homebrew asks to trust the third-party tap, run `brew trust formeo/tap`
+and retry. On Linux, Homebrew may install its own toolchain along with a
+source Formula; the release archive remains the smallest download for users
+who do not otherwise use Homebrew.
+
+For a new release, update the four URL/SHA-256 pairs in `Formula/fbrescue.rb`
+in the tap repository. Take the hashes from the release's `SHA256SUMS`, then
+run:
+
+```sh
+brew audit --strict --formula formeo/tap/fbrescue
+brew reinstall formeo/tap/fbrescue
+brew test formeo/tap/fbrescue
+```
+
 ## winget
 
 `winget/manifests/f/formeo/fbrescue/<version>/` is the manifest for

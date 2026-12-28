@@ -30,6 +30,15 @@ The tool is free, and the steps above are often enough. If you would rather have
 
 ## Install
 
+On macOS or Linux with [Homebrew](https://brew.sh):
+
+```sh
+brew tap formeo/tap
+brew install fbrescue
+```
+
+If Homebrew asks to trust the third-party tap, run `brew trust formeo/tap` and retry. The Formula is maintained in [formeo/homebrew-tap](https://github.com/formeo/homebrew-tap) and supports Intel and Apple Silicon Macs, plus Linux on amd64 and arm64.
+
 Download the archive for your system from [Releases](https://github.com/formeo/fbrescue/releases/latest): a single binary for Windows, Linux or macOS, with nothing else to install. Each release lists SHA-256 checksums in `SHA256SUMS`, and every archive carries a build provenance attestation, so you can check that it was built from this repository by its release workflow:
 
 ```
